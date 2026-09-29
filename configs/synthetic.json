@@ -1,0 +1,12 @@
+{
+  "left": "../sample_data/stereo/im0.png",
+  "right": "../sample_data/stereo/im1.png",
+  "calibration": "../sample_data/stereo/camera.json",
+  "ground_truth": "../sample_data/stereo/disp0.npy",
+  "output": "../runs/synthetic",
+  "segmentation": "tiny",
+  "checkpoint": "../sample_data/tiny_shapes.pt",
+  "max_width": 320,
+  "num_disparities": 48,
+  "mesh_stride": 2
+}

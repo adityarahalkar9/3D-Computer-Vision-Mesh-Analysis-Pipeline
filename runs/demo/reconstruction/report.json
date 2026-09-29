@@ -1,0 +1,95 @@
+{
+  "config": {
+    "left": "dataset/stereo/im0.png",
+    "right": "dataset/stereo/im1.png",
+    "calibration": "dataset/stereo/camera.json",
+    "ground_truth": "dataset/stereo/disp0.npy",
+    "output": "reconstruction",
+    "segmentation": "tiny",
+    "checkpoint": "training/best.pt",
+    "mesh_stride": 2,
+    "num_disparities": 48,
+    "max_width": 320
+  },
+  "coordinate_system": "left rectified camera: x right, y down, z forward; metres",
+  "camera": {
+    "fx": 240.0,
+    "fy": 240.0,
+    "cx": 159.5,
+    "cy": 95.5,
+    "cx_right": 159.5,
+    "baseline_m": 0.12,
+    "width": 320,
+    "height": 192,
+    "ndisp": 48
+  },
+  "mesh": {
+    "vertices": 10761,
+    "faces": 20434,
+    "degenerate_faces": 0,
+    "duplicate_faces": 0,
+    "unique_edges": 31188,
+    "boundary_edges": 1074,
+    "nonmanifold_edges": 0,
+    "winding_conflicts": 0,
+    "connected_components": 7,
+    "isolated_vertices": 4,
+    "surface_area": 7.512724549059028,
+    "signed_volume": -8.54725452075822,
+    "closed_edge_manifold": false,
+    "bounds_min": [
+      -1.6856693029403687,
+      -1.443779468536377,
+      1.163636326789856
+    ],
+    "bounds_max": [
+      1.8075000047683716,
+      1.4174998998641968,
+      3.6571428775787354
+    ]
+  },
+  "sparse_points": 779,
+  "segmentation_mode": "tiny",
+  "classes": [
+    "background",
+    "rectangle",
+    "circle",
+    "triangle"
+  ],
+  "segmentation_crossing_edges": 386,
+  "class_vertex_counts": [
+    8220,
+    1143,
+    794,
+    604
+  ],
+  "zero_copy_input_pointer_verified": true,
+  "valid_depth_fraction": 0.6967936197916667,
+  "timings_seconds": {
+    "stereo": 0.02197800000431016,
+    "segmentation": 0.012057100000674836,
+    "native_analysis": 0.016401000000769272,
+    "total": 0.2908983000088483
+  },
+  "versions": {
+    "python": "3.14.7",
+    "numpy": "2.5.2",
+    "opencv": "4.14.0",
+    "torch": "2.10.0+cpu"
+  },
+  "disparity_metrics": {
+    "reference_pixels": 61440,
+    "evaluated_pixels": 42811,
+    "coverage": 0.6967936197916667,
+    "mae_px": 0.14264588057994843,
+    "rmse_px": 1.3901491165161133,
+    "bad_pixel_threshold_px": 2.0,
+    "bad_pixel_fraction_on_valid": 0.011258788629090655,
+    "bad_or_missing_fraction": 0.31105143229166665
+  },
+  "input_sha256": {
+    "left": "4ca238600b91056ccba088ee14b2bb8cd892eaaae881a1f6330de82175c27384",
+    "right": "2933d16b0232e7063a9f38f9938c82e3fe017e684a1696c02b2adca8909a985c",
+    "calibration": "280055d68c3ac367da4b29a0fe9eae883271bf98f9cd7e44027d8f082f3c937a"
+  }
+}

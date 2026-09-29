@@ -1,0 +1,12 @@
+{
+  "left": "../data/my_capture/left.png",
+  "right": "../data/my_capture/right.png",
+  "calibration": "../data/my_capture/stereo_calibration.json",
+  "rectify": true,
+  "output": "../runs/my_capture",
+  "segmentation": "pretrained",
+  "max_width": 960,
+  "num_disparities": 128,
+  "mesh_stride": 3,
+  "max_depth_m": 20
+}

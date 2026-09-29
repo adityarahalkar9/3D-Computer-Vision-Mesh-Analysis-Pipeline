@@ -1,0 +1,86 @@
+{
+  "config": {
+    "reproduce": "python -m visionmesh demo --epochs 16"
+  },
+  "coordinate_system": "left rectified camera: x right, y down, z forward; metres",
+  "camera": {
+    "fx": 240.0,
+    "fy": 240.0,
+    "cx": 159.5,
+    "cy": 95.5,
+    "cx_right": 159.5,
+    "baseline_m": 0.12,
+    "width": 320,
+    "height": 192,
+    "ndisp": 48
+  },
+  "mesh": {
+    "vertices": 10761,
+    "faces": 20434,
+    "degenerate_faces": 0,
+    "duplicate_faces": 0,
+    "unique_edges": 31188,
+    "boundary_edges": 1074,
+    "nonmanifold_edges": 0,
+    "winding_conflicts": 0,
+    "connected_components": 7,
+    "isolated_vertices": 4,
+    "surface_area": 7.512724549059028,
+    "signed_volume": -8.54725452075822,
+    "closed_edge_manifold": false,
+    "bounds_min": [
+      -1.6856693029403687,
+      -1.443779468536377,
+      1.163636326789856
+    ],
+    "bounds_max": [
+      1.8075000047683716,
+      1.4174998998641968,
+      3.6571428775787354
+    ]
+  },
+  "sparse_points": 779,
+  "segmentation_mode": "tiny",
+  "classes": [
+    "background",
+    "rectangle",
+    "circle",
+    "triangle"
+  ],
+  "segmentation_crossing_edges": 386,
+  "class_vertex_counts": [
+    8220,
+    1142,
+    795,
+    604
+  ],
+  "zero_copy_input_pointer_verified": true,
+  "valid_depth_fraction": 0.6967936197916667,
+  "timings_seconds": {
+    "stereo": 0.010082906999969055,
+    "segmentation": 0.01982659500004047,
+    "native_analysis": 0.009431942999981402,
+    "total": 0.16526075199999468
+  },
+  "versions": {
+    "python": "3.12.14",
+    "numpy": "2.2.6",
+    "opencv": "4.12.0",
+    "torch": "2.7.1+cpu"
+  },
+  "disparity_metrics": {
+    "reference_pixels": 61440,
+    "evaluated_pixels": 42811,
+    "coverage": 0.6967936197916667,
+    "mae_px": 0.14264588057994843,
+    "rmse_px": 1.3901491165161133,
+    "bad_pixel_threshold_px": 2.0,
+    "bad_pixel_fraction_on_valid": 0.011258788629090655,
+    "bad_or_missing_fraction": 0.31105143229166665
+  },
+  "input_sha256": {
+    "left": "4ca238600b91056ccba088ee14b2bb8cd892eaaae881a1f6330de82175c27384",
+    "right": "2933d16b0232e7063a9f38f9938c82e3fe017e684a1696c02b2adca8909a985c",
+    "calibration": "09149e191852016e8ef77f718865b24199d8159eedffeeaa28b9bc0564f6a9e1"
+  }
+}

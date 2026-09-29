@@ -1,0 +1,12 @@
+{
+  "left": "dataset/stereo/im0.png",
+  "right": "dataset/stereo/im1.png",
+  "calibration": "dataset/stereo/camera.json",
+  "ground_truth": "dataset/stereo/disp0.npy",
+  "output": "reconstruction",
+  "segmentation": "tiny",
+  "checkpoint": "training/best.pt",
+  "mesh_stride": 2,
+  "num_disparities": 48,
+  "max_width": 320
+}

@@ -1,0 +1,15 @@
+{
+  "left": "../data/middlebury/Motorcycle/im0.png",
+  "right": "../data/middlebury/Motorcycle/im1.png",
+  "calibration": "../data/middlebury/Motorcycle/calib.txt",
+  "ground_truth": "../data/middlebury/Motorcycle/disp0GT.pfm",
+  "output": "../runs/middlebury",
+  "segmentation": "pretrained",
+  "device": "cpu",
+  "max_width": 960,
+  "block_size": 5,
+  "mesh_stride": 2,
+  "max_depth_m": 30,
+  "max_relative_depth_jump": 0.08,
+  "lr_threshold": 1.5
+}

@@ -1,0 +1,40 @@
+"""The boundary is zero-copy only for these exact CPU layouts."""
+import numpy as np
+import torch
+
+
+def Extension():
+    try:
+        from . import _native
+    except ImportError as exc:
+        raise RuntimeError("Native module missing. Build the CMake _native target using this Python interpreter.") from exc
+    return _native
+
+
+def TensorView(tensor: torch.Tensor, dtype: torch.dtype) -> np.ndarray:
+    if not isinstance(tensor, torch.Tensor):
+        raise TypeError("Expected a PyTorch tensor")
+    if tensor.device.type != "cpu" or tensor.dtype != dtype or not tensor.is_contiguous():
+        raise ValueError(f"Requires a contiguous CPU tensor with dtype {dtype}; convert explicitly before calling")
+    if tensor.layout != torch.strided or tensor.is_conj() or tensor.is_neg():
+        raise ValueError("Requires ordinary dense storage without conjugate/negative view bits")
+    result = tensor.detach().numpy()
+    if tensor.numel() and result.__array_interface__["data"][0] != tensor.data_ptr():
+        raise RuntimeError("Unexpected copy at the tensor boundary")
+    return result
+
+
+def Analyze(vertices: torch.Tensor, faces: torch.Tensor, labels: torch.Tensor | None = None):
+    """Synchronous read-only operation. Do not concurrently mutate input storage.
+
+    NumPy objects retain tensor storage while C++ borrows pointers and releases
+    the GIL. No torch C++ ABI or LibTorch installation is required.
+    """
+    vertices_np = TensorView(vertices, torch.float32)
+    faces_np = TensorView(faces, torch.int64)
+    module = Extension()
+    result = module.Analyze(vertices_np, faces_np)
+    result["input_pointer_matches"] = module.BufferAddress(vertices_np) == vertices.data_ptr() if vertices.numel() else True
+    if labels is not None:
+        result["segmentation_edges"] = module.SegmentationEdges(vertices_np, faces_np, TensorView(labels, torch.int64))
+    return result

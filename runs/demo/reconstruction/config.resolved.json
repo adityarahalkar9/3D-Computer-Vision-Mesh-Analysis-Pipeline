@@ -1,0 +1,12 @@
+{
+  "left": "C:\\Users\\adity\\Desktop\\3D_Vision_Mesh\\VisionMesh\\runs\\demo\\dataset\\stereo\\im0.png",
+  "right": "C:\\Users\\adity\\Desktop\\3D_Vision_Mesh\\VisionMesh\\runs\\demo\\dataset\\stereo\\im1.png",
+  "calibration": "C:\\Users\\adity\\Desktop\\3D_Vision_Mesh\\VisionMesh\\runs\\demo\\dataset\\stereo\\camera.json",
+  "ground_truth": "dataset/stereo/disp0.npy",
+  "output": "C:\\Users\\adity\\Desktop\\3D_Vision_Mesh\\VisionMesh\\runs\\demo\\reconstruction",
+  "segmentation": "tiny",
+  "checkpoint": "training/best.pt",
+  "mesh_stride": 2,
+  "num_disparities": 48,
+  "max_width": 320
+}

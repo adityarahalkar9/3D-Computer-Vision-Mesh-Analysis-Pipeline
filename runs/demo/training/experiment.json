@@ -1,0 +1,12 @@
+{
+  "manifest": "C:\\Users\\adity\\Desktop\\3D_Vision_Mesh\\VisionMesh\\runs\\demo\\dataset\\manifest.json",
+  "epochs": 16,
+  "batch_size": 8,
+  "learning_rate": 0.002,
+  "seed": 42,
+  "size": [
+    96,
+    128
+  ],
+  "device": "cpu"
+}
