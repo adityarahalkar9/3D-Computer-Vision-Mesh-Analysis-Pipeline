@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import urllib.request
 import zipfile
-from .io import WriteJson
+from .io import writeJson
 
 
 def Download(url, destination):
@@ -59,7 +59,7 @@ def Middlebury(output, scene="Motorcycle", ground_truth=True):
     for name in required:
         if not (target/name).is_file():
             raise RuntimeError(f"Archive did not contain trainingQ/{scene}/{name}; see manual layout in docs/DATASETS.md")
-    WriteJson(target/"sources.json", {"dataset": "Middlebury Stereo Evaluation v3, quarter resolution", "sources": sources})
+    writeJson(target/"sources.json", {"dataset": "Middlebury Stereo Evaluation v3, quarter resolution", "sources": sources})
     return target
 
 

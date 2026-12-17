@@ -4,7 +4,7 @@ import glob
 import json
 import cv2
 import numpy as np
-from .io import ReadRgb, WriteImage, WriteJson
+from .io import readRgb, writeImage, writeJson
 
 
 @dataclass(frozen=True)
@@ -67,7 +67,7 @@ def Detect(paths, board, square_m):
     object_points[:, :2] = np.mgrid[0:board[0], 0:board[1]].T.reshape(-1, 2) * square_m
     observations, rejected, size = {}, [], None
     for path in paths:
-        rgb = ReadRgb(path)
+        rgb = readRgb(path)
         current = (rgb.shape[1], rgb.shape[0])
         if size is not None and size != current:
             raise ValueError("All calibration images must have the same resolution")
@@ -128,7 +128,7 @@ def Calibrate(left_glob, output, board=(9, 6), square_m=.025, right_glob=None):
                     R0=r0.tolist(), R1=r1.tolist(), P0=p0.tolist(), P1=p1.tolist(), Q=q.tolist(),
                     roi0=list(roi0), roi1=list(roi1), rectified=asdict(camera), rejected_right=rejected_r,
                     paired_views=len(paired))
-    WriteJson(output, data)
+    writeJson(output, data)
     return data
 
 

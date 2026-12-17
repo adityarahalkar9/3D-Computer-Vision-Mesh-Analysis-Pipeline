@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from visionmesh.calibration import StereoCamera, LoadCamera
 from visionmesh.stereo import Reproject, DenseDisparity, TriangulateGrid, DisparityMetrics
-from visionmesh.io import ReadPfm
+from visionmesh.io import readPfm
 
 
 def TestDepthUnitsAndOffset():
@@ -66,7 +66,7 @@ def TestPfmOrientationAndEndianness(tmp_path, endian, scale):
     values = np.array([[1, 2], [3, 4]], np.float32)
     path = tmp_path/"data.pfm"
     path.write_bytes(f"Pf\n2 2\n{scale}\n".encode()+np.flipud(values).astype(endian+"f4").tobytes())
-    np.testing.assert_array_equal(ReadPfm(path), values)
+    np.testing.assert_array_equal(readPfm(path), values)
 
 
 def TestMatcherRejectsBadRange():

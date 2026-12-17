@@ -53,9 +53,9 @@ Renderer::~Renderer() {
 
 void Renderer::Run(const std::filesystem::path& mesh, const std::filesystem::path& shaders, bool validation, int frames) {
     mesh_path = mesh; this->shaders = shaders;
-    this->mesh = ReadPly(mesh_path.string().c_str());
+    this->mesh = readMesh(mesh_path.string().c_str());
     if (this->mesh.vertices.empty()) throw std::runtime_error("Cannot display an empty mesh.");
-    analysis = Analyze({this->mesh.vertices, this->mesh.faces});
+    analysis = analyze({this->mesh.vertices, this->mesh.faces});
     Initialize(validation);
     UploadMesh(); CreateSwapchain(); UpdateTitle();
     std::cout << "Loaded " << analysis.vertex_count << " vertices, " << analysis.face_count << " faces.\n"
@@ -225,7 +225,7 @@ void Renderer::UploadMesh() {
     };
     AddEdges(analysis.boundary_edges, {.1F, .9F, 1.F});
     const auto boundary_count{static_cast<std::uint32_t>(lines.size())};
-    const auto crossings{SegmentationEdges({mesh.vertices, mesh.faces}, mesh.labels)};
+    const auto crossings{segmentationEdges({mesh.vertices, mesh.faces}, mesh.labels)};
     AddEdges(crossings, {1.F, .85F, .1F});
     const auto segmentation_count{static_cast<std::uint32_t>(lines.size())-boundary_count};
     std::set<Edge> wire;
@@ -446,9 +446,9 @@ void Renderer::Reload() {
     Mesh new_mesh;
     Analysis new_analysis;
     try {
-        new_mesh = ReadPly(mesh_path.string().c_str());
+        new_mesh = readMesh(mesh_path.string().c_str());
         if (new_mesh.vertices.empty()) throw std::runtime_error("Reloaded mesh is empty.");
-        new_analysis = Analyze({new_mesh.vertices, new_mesh.faces});
+        new_analysis = analyze({new_mesh.vertices, new_mesh.faces});
     } catch (const std::exception& error) {
         std::cerr << "Reload failed; keeping previous mesh: " << error.what() << '\n'; return;
     }

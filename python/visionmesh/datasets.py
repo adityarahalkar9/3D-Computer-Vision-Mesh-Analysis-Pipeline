@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import torch
 from torch.utils.data import Dataset
-from .io import ReadRgb, WriteImage, WriteJson
+from .io import readRgb, writeImage, writeJson
 
 
 class SegmentationDataset(Dataset):
@@ -31,7 +31,7 @@ class SegmentationDataset(Dataset):
 
     def __getitem__(self, index):
         record = self.samples[index]
-        rgb = ReadRgb(self.path.parent/record["image"])
+        rgb = readRgb(self.path.parent/record["image"])
         mask = cv2.imdecode(np.fromfile(self.path.parent/record["mask"], np.uint8), cv2.IMREAD_UNCHANGED)
         if mask is None or mask.ndim != 2 or mask.shape != rgb.shape[:2]:
             raise ValueError("Masks must be single-channel class IDs matching their image dimensions")
@@ -68,10 +68,10 @@ def MakeSynthetic(root, train_count=80, validation_count=16, test_count=16):
         for index in range(count):
             rgb, mask = Shapes(seed_start+index)
             image_name, mask_name = f"images/{split}_{index:04}.png", f"masks/{split}_{index:04}.png"
-            WriteImage(root/image_name, rgb, rgb=True)
-            WriteImage(root/mask_name, mask)
+            writeImage(root/image_name, rgb, rgb=True)
+            writeImage(root/mask_name, mask)
             samples.append({"image": image_name, "mask": mask_name, "split": split})
-    WriteJson(root/"manifest.json", {"classes": ["background", "rectangle", "circle", "triangle"], "samples": samples})
+    writeJson(root/"manifest.json", {"classes": ["background", "rectangle", "circle", "triangle"], "samples": samples})
     # A held-out textured scene with three disparities; forward splat near to far
     # with an explicit z buffer. Occlusions are left for the stereo filter to reject.
     left, mask = Shapes(4000, 192, 320)
@@ -86,9 +86,9 @@ def MakeSynthetic(root, train_count=80, validation_count=16, test_count=16):
                 right[y, xr] = left[y, x]
                 z_buffer[y, xr] = disparity[y, x]
     scene = root/"stereo"
-    WriteImage(scene/"im0.png", left, rgb=True)
-    WriteImage(scene/"im1.png", right, rgb=True)
-    WriteImage(scene/"mask.png", mask)
+    writeImage(scene/"im0.png", left, rgb=True)
+    writeImage(scene/"im1.png", right, rgb=True)
+    writeImage(scene/"mask.png", mask)
     np.save(scene/"disp0.npy", disparity)
-    WriteJson(scene/"camera.json", asdict(StereoCamera(240., 240., 159.5, 95.5, 159.5, .12, 320, 192, 48)))
+    writeJson(scene/"camera.json", asdict(StereoCamera(240., 240., 159.5, 95.5, 159.5, .12, 320, 192, 48)))
     return root/"manifest.json"

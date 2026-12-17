@@ -3,7 +3,7 @@ import numpy as np
 import torch
 
 
-def Extension():
+def extension():
     try:
         from . import _native
     except ImportError as exc:
@@ -11,7 +11,7 @@ def Extension():
     return _native
 
 
-def TensorView(tensor: torch.Tensor, dtype: torch.dtype) -> np.ndarray:
+def tensorView(tensor: torch.Tensor, dtype: torch.dtype) -> np.ndarray:
     if not isinstance(tensor, torch.Tensor):
         raise TypeError("Expected a PyTorch tensor")
     if tensor.device.type != "cpu" or tensor.dtype != dtype or not tensor.is_contiguous():
@@ -24,17 +24,22 @@ def TensorView(tensor: torch.Tensor, dtype: torch.dtype) -> np.ndarray:
     return result
 
 
-def Analyze(vertices: torch.Tensor, faces: torch.Tensor, labels: torch.Tensor | None = None):
+def analyze(vertices: torch.Tensor, faces: torch.Tensor, labels: torch.Tensor | None = None):
     """Synchronous read-only operation. Do not concurrently mutate input storage.
 
     NumPy objects retain tensor storage while C++ borrows pointers and releases
     the GIL. No torch C++ ABI or LibTorch installation is required.
     """
-    vertices_np = TensorView(vertices, torch.float32)
-    faces_np = TensorView(faces, torch.int64)
-    module = Extension()
-    result = module.Analyze(vertices_np, faces_np)
-    result["input_pointer_matches"] = module.BufferAddress(vertices_np) == vertices.data_ptr() if vertices.numel() else True
+    vertices_np = tensorView(vertices, torch.float32)
+    faces_np = tensorView(faces, torch.int64)
+    module = extension()
+    result = module.analyze(vertices_np, faces_np)
+    result["input_pointer_matches"] = module.bufferAddress(vertices_np) == vertices.data_ptr() if vertices.numel() else True
     if labels is not None:
-        result["segmentation_edges"] = module.SegmentationEdges(vertices_np, faces_np, TensorView(labels, torch.int64))
+        result["segmentation_edges"] = module.segmentationEdges(vertices_np, faces_np, tensorView(labels, torch.int64))
     return result
+
+
+def readMesh(filename: str):
+    """Load a binary/ASCII PLY or STL mesh through the C++ core."""
+    return extension().readMesh(str(filename))

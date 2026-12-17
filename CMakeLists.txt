@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(VisionMesh VERSION 1.0.0 LANGUAGES CXX)
+project(VisionMesh VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,10 +7,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(VM_BUILD_PYTHON "Build the zero-copy Python extension" ON)
 option(VM_BUILD_VIEWER "Build the Vulkan desktop viewer" ON)
+option(VM_BUILD_BENCH "Build native mesh benchmarks" ON)
 option(VM_FETCH_GLFW "Fetch pinned GLFW when not installed" ON)
 include(CTest)
 
-add_library(vm_core STATIC cpp/src/mesh.cpp cpp/src/ply.cpp)
+add_library(vm_core STATIC cpp/src/mesh.cpp cpp/src/ply.cpp cpp/src/stl.cpp)
 target_include_directories(vm_core PUBLIC cpp/include)
 if(MSVC)
   target_compile_options(vm_core PRIVATE /W4 /permissive- /EHsc /utf-8)
@@ -21,14 +22,14 @@ endif()
 
 if(VM_BUILD_PYTHON)
   set(PYBIND11_FINDPYTHON ON)
-  find_package(Python 3.14...<3.15 COMPONENTS Interpreter Development.Module REQUIRED)
+  find_package(Python 3.10 COMPONENTS Interpreter Development.Module REQUIRED)
   execute_process(COMMAND "${Python_EXECUTABLE}" -m pybind11 --cmakedir
     OUTPUT_VARIABLE _pybind_dir OUTPUT_STRIP_TRAILING_WHITESPACE
     RESULT_VARIABLE _pybind_result)
   if(NOT _pybind_result EQUAL 0)
     message(FATAL_ERROR "Install requirements.txt into the selected Python environment first.")
   endif()
-  find_package(pybind11 3.0 CONFIG REQUIRED PATHS "${_pybind_dir}" NO_DEFAULT_PATH)
+  find_package(pybind11 CONFIG REQUIRED PATHS "${_pybind_dir}" NO_DEFAULT_PATH)
   pybind11_add_module(_native cpp/src/bindings.cpp)
   target_link_libraries(_native PRIVATE vm_core)
   set(_python_out "${PROJECT_SOURCE_DIR}/python/visionmesh")
@@ -41,7 +42,7 @@ if(VM_BUILD_PYTHON)
 endif()
 
 if(VM_BUILD_VIEWER)
-  # A Vulkan 1.4 SDK works; the renderer deliberately uses the 1.1 core subset.
+  # A Vulkan 1.4 SDK works; Phase 5 upgrades the renderer target to Vulkan 1.4.
   find_package(Vulkan 1.1 REQUIRED COMPONENTS glslc)
   find_package(glfw3 3.3 QUIET)
   if(NOT TARGET glfw)
@@ -77,6 +78,11 @@ if(VM_BUILD_VIEWER)
   set_property(TARGET visionmesh_viewer APPEND PROPERTY LINK_DEPENDS ${_shaders})
   add_custom_command(TARGET visionmesh_viewer POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_BINARY_DIR}/shaders" "$<TARGET_FILE_DIR:visionmesh_viewer>/shaders")
+endif()
+
+if(VM_BUILD_BENCH)
+  add_executable(vm_core_bench cpp/tests/bench_mesh.cpp)
+  target_link_libraries(vm_core_bench PRIVATE vm_core)
 endif()
 
 if(BUILD_TESTING)

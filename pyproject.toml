@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "visionmesh"
-version = "1.0.0"
-description = "Calibrated stereo reconstruction, PyTorch segmentation, and C++ mesh analysis"
-requires-python = ">=3.14,<3.15"
+version = "1.1.0"
+description = "Calibrated stereo reconstruction, PyTorch segmentation, C++23 mesh processing, and Vulkan inspection"
+requires-python = ">=3.10"
 
 [project.scripts]
-visionmesh = "visionmesh.cli:Main"
+visionmesh = "visionmesh.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["python"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-python_functions = ["Test*"]
+python_functions = ["test*", "Test*"]

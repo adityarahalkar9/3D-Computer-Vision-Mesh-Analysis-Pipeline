@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 
-def Main():
+def main():
     parser = argparse.ArgumentParser(prog="visionmesh", description="Calibrated stereo to labeled meshes, backed by C++ and Vulkan")
     sub = parser.add_subparsers(dest="command", required=True)
     demo = sub.add_parser("demo", help="Generate data, train, evaluate, reconstruct, analyze, and export")
@@ -43,7 +43,7 @@ def Main():
     sub.add_parser("doctor", help="Print interpreter/dependencies and verify the native bridge")
     args = parser.parse_args()
     try:
-        from .io import WriteJson
+        from .io import writeJson
         if args.command == "demo":
             from .datasets import MakeSynthetic
             from .learning import Train, Evaluate
@@ -52,11 +52,11 @@ def Main():
             manifest = MakeSynthetic(output/"dataset")
             checkpoint = Train(manifest, output/"training", epochs=args.epochs)
             metrics = Evaluate(manifest, checkpoint)
-            WriteJson(output/"test_metrics.json", metrics)
+            writeJson(output/"test_metrics.json", metrics)
             config = {"left": "dataset/stereo/im0.png", "right": "dataset/stereo/im1.png", "calibration": "dataset/stereo/camera.json",
                       "ground_truth": "dataset/stereo/disp0.npy", "output": "reconstruction", "segmentation": "tiny",
                       "checkpoint": "training/best.pt", "mesh_stride": 2, "num_disparities": 48, "max_width": 320}
-            WriteJson(output/"demo.json", config)
+            writeJson(output/"demo.json", config)
             RunConfig(config, output)
             print(f"Held-out synthetic test mIoU: {metrics['mean_iou']:.4f}")
             print(f"Open {output/'reconstruction/mesh.ply'} in visionmesh_viewer.")
@@ -76,7 +76,7 @@ def Main():
         elif args.command == "evaluate":
             from .learning import Evaluate
             result = Evaluate(args.manifest, args.checkpoint, args.split, args.device)
-            WriteJson(args.output, result)
+            writeJson(args.output, result)
             print(json.dumps(result, indent=2))
         elif args.command == "reconstruct":
             from .pipeline import Run
@@ -85,10 +85,10 @@ def Main():
             import numpy as np
             import cv2
             import torch
-            from .native import Analyze
+            from .native import analyze
             print(f"Python: {sys.executable}\nNumPy: {np.__version__}\nOpenCV: {cv2.__version__}\nPyTorch: {torch.__version__}")
             vertices = torch.tensor([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]], dtype=torch.float32)
-            result = Analyze(vertices, torch.tensor([[0, 1, 2]], dtype=torch.int64))
+            result = analyze(vertices, torch.tensor([[0, 1, 2]], dtype=torch.int64))
             print(f"Native triangle area: {result['stats']['surface_area']}; zero-copy: {result['input_pointer_matches']}")
         return 0
     except (OSError, ValueError, RuntimeError, ImportError, KeyError) as error:

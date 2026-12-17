@@ -8,9 +8,9 @@ import cv2
 import numpy as np
 import torch
 from .calibration import LoadCamera, RectifyPair
-from .io import ReadRgb, ReadPfm, WritePly, WriteImage, WriteJson, Overlay
+from .io import readRgb, readPfm, writePly, writeImage, writeJson, overlay
 from .learning import Infer
-from .native import Analyze
+from .native import analyze
 from .stereo import DenseDisparity, Reproject, TriangulateGrid, SparseFeatures, DisparityMetrics
 
 
@@ -28,7 +28,7 @@ def RunConfig(config, base):
     output.mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()
     torch.set_num_threads(min(4, max(1, torch.get_num_threads())))
-    left, right = ReadRgb(ResolvePath("left")), ReadRgb(ResolvePath("right"))
+    left, right = readRgb(ResolvePath("left")), readRgb(ResolvePath("right"))
     camera = LoadCamera(ResolvePath("calibration"))
     if left.shape != right.shape or left.shape[:2] != (camera.height, camera.width):
         raise ValueError("Image sizes must match calibration; resize through max_width, not externally")
@@ -66,25 +66,25 @@ def RunConfig(config, base):
     vertex_labels = labels[::stride, ::stride][torch.from_numpy(sampled_mask)].contiguous()
     vertex_tensor, face_tensor = torch.from_numpy(vertices), torch.from_numpy(faces)
     native_start = time.perf_counter()
-    analysis = Analyze(vertex_tensor, face_tensor, vertex_labels)
+    analysis = analyze(vertex_tensor, face_tensor, vertex_labels)
     native_seconds = time.perf_counter()-native_start
-    WritePly(output/"mesh.ply", vertices, faces, colors, vertex_labels.numpy())
+    writePly(output/"mesh.ply", vertices, faces, colors, vertex_labels.numpy())
     sparse, uv, matches_image = SparseFeatures(left, right, camera)
     sparse_colors = left[np.clip(np.rint(uv[:, 1]).astype(int), 0, left.shape[0]-1),
                          np.clip(np.rint(uv[:, 0]).astype(int), 0, left.shape[1]-1)]
-    WritePly(output/"sparse.ply", sparse, np.empty((0, 3), np.int64), sparse_colors)
+    writePly(output/"sparse.ply", sparse, np.empty((0, 3), np.int64), sparse_colors)
     if matches_image is not None:
-        WriteImage(output/"features.png", matches_image, rgb=True)
-    WriteImage(output/"left.png", left, rgb=True)
-    WriteImage(output/"segmentation.png", labels.numpy().astype(np.uint8))
-    WriteImage(output/"overlay.png", Overlay(left, labels.numpy()), rgb=True)
+        writeImage(output/"features.png", matches_image, rgb=True)
+    writeImage(output/"left.png", left, rgb=True)
+    writeImage(output/"segmentation.png", labels.numpy().astype(np.uint8))
+    writeImage(output/"overlay.png", overlay(left, labels.numpy()), rgb=True)
     normalized = np.zeros(valid.shape, np.uint8)
     if valid.any():
         lo, hi = np.percentile(disparity[valid], [2, 98])
         normalized[valid] = np.clip((disparity[valid]-lo)*255/max(hi-lo, 1), 0, 255).astype(np.uint8)
     colored = cv2.applyColorMap(normalized, cv2.COLORMAP_TURBO)
     colored[~valid] = 0
-    WriteImage(output/"disparity.png", colored)
+    writeImage(output/"disparity.png", colored)
     np.savez_compressed(output/"reconstruction.npz", vertices=vertices, faces=faces, colors=colors,
                         labels=vertex_labels.numpy(), normals=analysis["normals"],
                         boundary_edges=analysis["boundary_edges"], segmentation_edges=analysis["segmentation_edges"],
@@ -102,7 +102,7 @@ def RunConfig(config, base):
         if config.get("rectify", False):
             raise ValueError("Ground-truth evaluation expects already rectified dataset coordinates; omit ground_truth when rectifying raw captures")
         gt_path = ResolvePath("ground_truth")
-        truth = np.load(gt_path, allow_pickle=False) if gt_path.suffix == ".npy" else ReadPfm(gt_path)
+        truth = np.load(gt_path, allow_pickle=False) if gt_path.suffix == ".npy" else readPfm(gt_path)
         if truth.shape != original_shape:
             raise ValueError("Ground-truth disparity must match the original image resolution")
         if truth.shape != disparity.shape:
@@ -111,8 +111,8 @@ def RunConfig(config, base):
         report["disparity_metrics"] = DisparityMetrics(disparity, truth, valid)
     report["input_sha256"] = {key: hashlib.sha256(ResolvePath(key).read_bytes()).hexdigest() for key in ("left", "right", "calibration")}
     report["timings_seconds"]["total"] = time.perf_counter()-start
-    WriteJson(output/"report.json", report)
-    WriteJson(output/"config.resolved.json", {**config, **{key: str(ResolvePath(key)) for key in ("left", "right", "calibration", "output")}})
+    writeJson(output/"report.json", report)
+    writeJson(output/"config.resolved.json", {**config, **{key: str(ResolvePath(key)) for key in ("left", "right", "calibration", "output")}})
     print(f"Wrote {len(vertices):,} vertices and {len(faces):,} triangles to {output/'mesh.ply'}", flush=True)
     print(f"Zero-copy input verified: {analysis['input_pointer_matches']}", flush=True)
     return report

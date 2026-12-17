@@ -1,2 +1,2 @@
 [console_scripts]
-visionmesh = visionmesh.cli:Main
+visionmesh = visionmesh.cli:main

@@ -5,7 +5,7 @@ import torch
 from visionmesh.datasets import MakeSynthetic, SegmentationDataset
 from visionmesh.learning import Train, Evaluate, SegmentationMetrics, Infer
 from visionmesh.pipeline import RunConfig
-from visionmesh.io import ReadRgb
+from visionmesh.io import readRgb
 
 
 def TestIouAbsentClassAndConfusion():
@@ -21,7 +21,7 @@ def TestEndToEndTrainingNativeExport(tmp_path):
     metrics = Evaluate(manifest, checkpoint)
     assert metrics["images"] == 4
     assert 0 <= metrics["mean_iou"] <= 1
-    labels, classes = Infer(ReadRgb(tmp_path/"dataset/stereo/im0.png"), "tiny", checkpoint)
+    labels, classes = Infer(readRgb(tmp_path/"dataset/stereo/im0.png"), "tiny", checkpoint)
     assert labels.shape == (192, 320) and labels.dtype == torch.int64
     config = {"left": "dataset/stereo/im0.png", "right": "dataset/stereo/im1.png", "calibration": "dataset/stereo/camera.json",
               "ground_truth": "dataset/stereo/disp0.npy", "output": "output", "segmentation": "tiny",

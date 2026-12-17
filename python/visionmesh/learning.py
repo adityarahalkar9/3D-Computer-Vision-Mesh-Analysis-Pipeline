@@ -7,7 +7,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
 from .datasets import SegmentationDataset
-from .io import WriteJson
+from .io import writeJson
 
 
 class TinyUNet(nn.Module):
@@ -76,7 +76,7 @@ def Train(manifest, output, epochs=16, batch_size=8, learning_rate=.002, seed=42
     history, best = [], -1.
     settings = {"manifest": str(Path(manifest).resolve()), "epochs": epochs, "batch_size": batch_size,
                 "learning_rate": learning_rate, "seed": seed, "size": list(size), "device": device}
-    WriteJson(output/"experiment.json", settings)
+    writeJson(output/"experiment.json", settings)
     for epoch in range(1, epochs+1):
         model.train()
         total_loss, samples = 0., 0
@@ -103,7 +103,7 @@ def Train(manifest, output, epochs=16, batch_size=8, learning_rate=.002, seed=42
             torch.save({"state_dict": {k: v.detach().cpu() for k, v in model.state_dict().items()},
                         "classes": train_set.classes, "size": list(size), "epoch": epoch, "seed": seed,
                         "validation_mean_iou": best, "architecture": "TinyUNet-v1"}, output/"best.pt")
-        WriteJson(output/"history.json", history)
+        writeJson(output/"history.json", history)
     return output/"best.pt"
 
 

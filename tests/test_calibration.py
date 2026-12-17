@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 from visionmesh.calibration import Calibrate, LoadCamera, RectifyPair
-from visionmesh.io import WriteImage, ReadRgb
+from visionmesh.io import writeImage, readRgb
 
 
 def TestCalibrationRecoversSyntheticStereoRig(tmp_path):
@@ -20,7 +20,7 @@ def TestCalibrationRecoversSyntheticStereoRig(tmp_path):
                     projected, _ = cv2.projectPoints(corners, rotation, t, k, np.zeros(5))
                     color = 10 if (x+y) % 2 == 0 else 245
                     cv2.fillConvexPoly(image, np.rint(projected).astype(np.int32), (color,)*3, cv2.LINE_AA)
-            WriteImage(tmp_path/side/f"{i:02}.png", image)
+            writeImage(tmp_path/side/f"{i:02}.png", image)
     output = tmp_path/"stereo.json"
     result = Calibrate(str(tmp_path/"left/*.png"), output, (9, 6), square, str(tmp_path/"right/*.png"))
     assert result["rms_px"] < .8
@@ -28,5 +28,5 @@ def TestCalibrationRecoversSyntheticStereoRig(tmp_path):
     assert result["K"][0][0] == pytest.approx(650, rel=.15)
     camera = LoadCamera(output)
     assert camera.baseline_m == pytest.approx(.1, rel=.08)
-    pair = RectifyPair(ReadRgb(tmp_path/"left/00.png"), ReadRgb(tmp_path/"right/00.png"), output)
+    pair = RectifyPair(readRgb(tmp_path/"left/00.png"), readRgb(tmp_path/"right/00.png"), output)
     assert pair[0].shape == pair[1].shape == (480, 640, 3)

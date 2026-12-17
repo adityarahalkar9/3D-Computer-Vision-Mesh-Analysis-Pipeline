@@ -1,2 +1,3 @@
-from .cli import Main
-raise SystemExit(Main())
+from .cli import main
+
+raise SystemExit(main())

@@ -4,46 +4,88 @@
 #include <pybind11/stl.h>
 #include <cstring>
 #include <stdexcept>
+#include <string>
 
 namespace py = pybind11;
-template<class T> using Array = py::array_t<T, py::array::c_style>;
-template<class T> void CheckArray(const Array<T>& array, int dimensions, py::ssize_t columns = 0) {
-    if(array.ndim() != dimensions || (dimensions == 2 && array.shape(1) != columns)){
-        throw std::invalid_argument("Incorrect array shape.");
-    }
-    if(reinterpret_cast<std::uintptr_t>(array.data()) % alignof(T)){
-        throw std::invalid_argument("Array storage must be naturally aligned.");
-    }
-}
 
-vm::MeshView View(const Array<float>& vertices, const Array<vm::Index>& faces){
-    CheckArray(vertices, 2, 3); CheckArray(faces, 2, 3);
-    return {{vertices.data(), static_cast<std::size_t>(vertices.size())},
-        {faces.data(), static_cast<std::size_t>(faces.size())}};
-}
+namespace {
+    template <class T>
+    using Array = py::array_t<T, py::array::c_style>;
 
-py::array_t<vm::Index> EdgeArray(const std::vector<vm::Edge>& edges) {
-    py::array_t<vm::Index> result({static_cast<py::ssize_t>(edges.size()), py::ssize_t{2}});
-    auto output{result.mutable_unchecked<2>()};
-    for(std::size_t i{}; i < edges.size(); ++i){
-        for(std::size_t j{}; j < 2; ++j) output(i, j) = edges[i][j];
+    template <class T>
+    void checkArray(const Array<T>& array, int dimensions, py::ssize_t columns = 0) {
+        if (array.ndim() != dimensions || (dimensions == 2 && array.shape(1) != columns)) {
+            throw std::invalid_argument("Incorrect array shape.");
+        }
+        if (reinterpret_cast<std::uintptr_t>(array.data()) % alignof(T) != 0) {
+            throw std::invalid_argument("Array storage must be naturally aligned.");
+        }
     }
-    return result;
-}
 
-PYBIND11_MODULE(_native, module){
+    vm::MeshView toView(const Array<float>& vertices, const Array<vm::Index>& faces) {
+        checkArray(vertices, 2, 3);
+        checkArray(faces, 2, 3);
+        return vm::MeshView{
+            {vertices.data(), static_cast<std::size_t>(vertices.size())},
+            {faces.data(), static_cast<std::size_t>(faces.size())}
+        };
+    }
+
+    py::array_t<vm::Index> toEdgeArray(const std::vector<vm::Edge>& edges) {
+        py::array_t<vm::Index> result({static_cast<py::ssize_t>(edges.size()), py::ssize_t{2}});
+        auto output{result.mutable_unchecked<2>()};
+        for (std::size_t i{0}; i < edges.size(); ++i) {
+            output(i, 0) = edges[i][0];
+            output(i, 1) = edges[i][1];
+        }
+        return result;
+    }
+
+    py::dict meshToDict(const vm::Mesh& mesh) {
+        const auto vcount{static_cast<py::ssize_t>(mesh.vertices.size() / 3)};
+        const auto fcount{static_cast<py::ssize_t>(mesh.faces.size() / 3)};
+        py::array_t<float> vertices({vcount, py::ssize_t{3}});
+        py::array_t<float> colors({vcount, py::ssize_t{3}});
+        py::array_t<vm::Index> faces({fcount, py::ssize_t{3}});
+        py::array_t<vm::Index> labels({vcount});
+        if (!mesh.vertices.empty()) {
+            std::memcpy(vertices.mutable_data(), mesh.vertices.data(), mesh.vertices.size() * sizeof(float));
+        }
+        if (!mesh.colors.empty()) {
+            std::memcpy(colors.mutable_data(), mesh.colors.data(), mesh.colors.size() * sizeof(float));
+        }
+        if (!mesh.faces.empty()) {
+            std::memcpy(faces.mutable_data(), mesh.faces.data(), mesh.faces.size() * sizeof(vm::Index));
+        }
+        if (!mesh.labels.empty()) {
+            std::memcpy(labels.mutable_data(), mesh.labels.data(), mesh.labels.size() * sizeof(vm::Index));
+        }
+        py::dict out;
+        out["vertices"] = vertices;
+        out["colors"] = colors;
+        out["faces"] = faces;
+        out["labels"] = labels;
+        return out;
+    }
+} // namespace
+
+PYBIND11_MODULE(_native, module) {
     module.doc() = "Strict, synchronous, zero-copy CPU input views; outputs own their memory.";
-    module.def("BufferAddress", [](const Array<float>& values){
+
+    module.def("bufferAddress", [](const Array<float>& values) {
         return reinterpret_cast<std::uintptr_t>(values.data());
     }, py::arg("values").noconvert());
-    module.def("Analyze", [](const Array<float>& vertices, const Array<vm::Index>& faces, double epsilon){
-        const auto mesh{View(vertices, faces)};
+
+    module.def("analyze", [](const Array<float>& vertices, const Array<vm::Index>& faces, double epsilon) {
+        const auto mesh{toView(vertices, faces)};
         vm::Analysis analysis{};
-        { 
-            py::gil_scoped_release release; analysis = vm::Analyze(mesh, epsilon); 
+        {
+            py::gil_scoped_release release;
+            analysis = vm::analyze(mesh, epsilon);
         }
         py::dict stats;
-        stats["vertices"] = analysis.vertex_count; stats["faces"] = analysis.face_count;
+        stats["vertices"] = analysis.vertex_count;
+        stats["faces"] = analysis.face_count;
         stats["degenerate_faces"] = analysis.degenerate_faces;
         stats["duplicate_faces"] = analysis.duplicate_faces;
         stats["unique_edges"] = analysis.unique_edges;
@@ -55,20 +97,38 @@ PYBIND11_MODULE(_native, module){
         stats["surface_area"] = analysis.surface_area;
         stats["signed_volume"] = analysis.signed_volume;
         stats["closed_edge_manifold"] = analysis.closed_edge_manifold;
-        stats["bounds_min"] = analysis.bounds_min; stats["bounds_max"] = analysis.bounds_max;
+        stats["bounds_min"] = analysis.bounds_min;
+        stats["bounds_max"] = analysis.bounds_max;
+
         py::array_t<float> normals({static_cast<py::ssize_t>(analysis.vertex_count), py::ssize_t{3}});
-        if (!analysis.normals.empty()) std::memcpy(normals.mutable_data(), analysis.normals.data(), analysis.normals.size()*sizeof(float));
-        py::dict result; result["stats"] = stats; result["normals"] = normals;
-        result["boundary_edges"] = EdgeArray(analysis.boundary_edges);
+        if (!analysis.normals.empty()) {
+            std::memcpy(normals.mutable_data(), analysis.normals.data(), analysis.normals.size() * sizeof(float));
+        }
+
+        py::dict result;
+        result["stats"] = stats;
+        result["normals"] = normals;
+        result["boundary_edges"] = toEdgeArray(analysis.boundary_edges);
         return result;
     }, py::arg("vertices").noconvert(), py::arg("faces").noconvert(), py::arg("area_epsilon") = 1e-12);
 
-    module.def("SegmentationEdges", [](const Array<float>& vertices, const Array<vm::Index>& faces, const Array<vm::Index>& labels) {
-        const auto mesh{View(vertices, faces)}; CheckArray(labels, 1);
+    module.def("segmentationEdges", [](const Array<float>& vertices, const Array<vm::Index>& faces, const Array<vm::Index>& labels) {
+        const auto mesh{toView(vertices, faces)};
+        checkArray(labels, 1);
         std::vector<vm::Edge> edges;
-        { 
-            py::gil_scoped_release release; edges = vm::SegmentationEdges(mesh, {labels.data(), static_cast<std::size_t>(labels.size())}); 
+        {
+            py::gil_scoped_release release;
+            edges = vm::segmentationEdges(mesh, {labels.data(), static_cast<std::size_t>(labels.size())});
         }
-        return EdgeArray(edges);
+        return toEdgeArray(edges);
     }, py::arg("vertices").noconvert(), py::arg("faces").noconvert(), py::arg("labels").noconvert());
+
+    module.def("readMesh", [](const std::string& filename) {
+        vm::Mesh mesh{};
+        {
+            py::gil_scoped_release release;
+            mesh = vm::readMesh(filename.c_str());
+        }
+        return meshToDict(mesh);
+    }, py::arg("filename"));
 }
