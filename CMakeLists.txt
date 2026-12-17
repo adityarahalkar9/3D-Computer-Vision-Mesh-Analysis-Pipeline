@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(VisionMesh VERSION 1.1.0 LANGUAGES CXX)
+project(VisionMesh VERSION 1.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,7 +11,7 @@ option(VM_BUILD_BENCH "Build native mesh benchmarks" ON)
 option(VM_FETCH_GLFW "Fetch pinned GLFW when not installed" ON)
 include(CTest)
 
-add_library(vm_core STATIC cpp/src/mesh.cpp cpp/src/ply.cpp cpp/src/stl.cpp)
+add_library(vm_core STATIC cpp/src/mesh.cpp cpp/src/ply.cpp cpp/src/stl.cpp cpp/src/refine.cpp)
 target_include_directories(vm_core PUBLIC cpp/include)
 if(MSVC)
   target_compile_options(vm_core PRIVATE /W4 /permissive- /EHsc /utf-8)

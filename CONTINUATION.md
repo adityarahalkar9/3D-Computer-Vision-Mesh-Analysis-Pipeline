@@ -1,33 +1,25 @@
 # VisionMesh Continuation Log
 
-## Current State: Phase 1 Complete
+## Current State: Phase 2 Complete
 
-### Completed in Phase 1
-- **Repo Hygiene**: Removed committed `python/visionmesh/_native.cp314-win_amd64.pyd`, `python/visionmesh.egg-info/`, and `runs/` directory; updated `.gitignore`.
-- **Build Flexibility**: Updated `CMakeLists.txt` (`find_package(Python 3.10 ...)`, `pybind11 2.13+`, added `cpp/src/stl.cpp` and `vm_core_bench` target) and `pyproject.toml` (`requires-python = ">=3.10"`).
-- **Naming Standardization**: Standardized C++ core (`mesh.hpp`, `mesh.cpp`, `ply.cpp`, `stl.cpp`, `bindings.cpp`), viewer calls (`viewer/renderer.cpp`), Python I/O (`io.py`), native bridge (`native.py`), CLI entry point (`cli.py:main`), and tests to `camelCase` functions (`CamelCase` types, `snake_case` variables).
-- **Flat-Array Topology Core (`cpp/src/mesh.cpp`)**: Replaced `std::map` and `std::set` with pre-reserved flat `std::vector` + `std::sort` + linear scans for edge incidence, duplicate face detection, and segmentation label crossings.
-- **Binary PLY & STL Support**:
-  - `cpp/src/ply.cpp`: Added `binary_little_endian 1.0` reader and writer (`writePly`) alongside `ascii 1.0`.
-  - `cpp/src/stl.cpp`: Added Binary and ASCII STL reader (`readStl`) with bit-exact vertex welding into indexed manifold meshes.
-  - `cpp/src/mesh.cpp`: Added `readMesh()` extension dispatcher (`.ply` / `.stl`).
-  - `python/visionmesh/io.py`: Upgraded `writePly(..., binary=True)` to vectorized NumPy structured-array binary output.
+### Completed in Phase 1 (Verified on Windows 11 x64 MSVC 19.52 + Vulkan 1.4.357 + Python 3.15.2)
+- Repo hygiene, `camelCase` API standardization, flat-array `vm::analyze` (86.57 ms vs. 272.36 ms legacy on 250k triangles = 3.15x speedup), Binary PLY (7.48 ms write / 22.87 ms read vs. 703 ms / 876 ms ASCII), Binary & ASCII STL reader with vertex welding.
+- Windows 11 CTest gate: 2/2 suites passed (37/37 targets built cleanly on x64).
 
-### Verified Locally (Linux GCC 12.2, `-std=c++2b -O3 -Wall -Wextra -Wpedantic`, Python 3.11 + NumPy 2.1)
-- `vm_core_tests`: **Passed** (0 compiler warnings) — tetrahedron invariants, open boundary, isolated vertex, degenerate/duplicate/non-manifold/winding checks, ASCII PLY, Binary PLY round-trip, Binary STL cube welding (8 vertices, 12 faces, area=6.0, volume=1.0, closed manifold), ASCII STL.
-- `vm_core_bench` (125,751 vertices, 250,000 triangles):
-  - Legacy `std::map`/`std::set` topology pass alone: `148.49 ms`
-  - New flat-array full `vm::analyze`: `74.42 ms` (`2.00x` faster than legacy topology pass alone)
-  - C++ Binary PLY: `write = 16.12 ms`, `read = 7.39 ms`, `size = 5.38 MB`
-  - C++ ASCII PLY: `write = 116.22 ms`, `read = 224.89 ms`, `size = 8.65 MB` (`30.4x` faster read, `7.2x` faster write, `38%` smaller)
-- Python vectorized `writePly` (250k triangles): `8.34 ms`, verified bit-identically by C++ `vm::readMesh` + `vm::analyze`.
-- `py_compile`: Passed across all `.py` files in `python/visionmesh/`, `tests/`, and `examples/`.
+### Completed in Phase 2
+- **C++23 3D-Aware Label Refinement & Instance Splitting (`cpp/include/visionmesh/refine.hpp`, `cpp/src/refine.cpp`, `cpp/src/bindings.cpp`)**:
+  - `vm::refineLabels3d`: Builds a CSR mesh adjacency graph pruned by relative depth jumps and optional max edge length, runs iterative 3D neighborhood majority voting, and absorbs tiny isolated label islands without bleeding across depth discontinuities.
+  - `vm::splitInstances3d`: Separates physically disconnected 3D mesh components sharing a semantic class into unique 3D `instance_id`s with configurable minimum vertex filtering.
+  - Zero-copy CPU tensor bindings exposed via `_native.refineLabels3d` and `_native.splitInstances3d` with GIL release.
+- **Pluggable ONNX Runtime Learned Stereo (`python/visionmesh/stereo_onnx.py`)**:
+  - `OnnxStereoMatcher` and `computeOnnxDisparity` supporting RAFT/IGEV/CREStereo/MobileStereoNet-style ONNX models with automatic `pad_divisor` padding, `imagenet`/`unit`/`raw` normalization, optional flip-based L-R consistency checking, and CUDA/CPU execution provider selection.
+- **Instance Segmentation Upgrade (`python/visionmesh/learning.py`)**:
+  - Added `SegmentationResult` dataclass (`class_labels`, `instance_labels`, `confidence`, `classes`, `instances`) and `inferInstance()`.
+  - Added `instance_pretrained` mode using Torchvision `MaskRCNN_ResNet50_FPN_V2` (80 COCO classes, true per-instance masks/scores/boxes) and 2D connected-component instance extraction for semantic models (`tiny` / `pretrained`).
+- **Pipeline Integration (`python/visionmesh/pipeline.py`, `configs/instance_inspection.json`)**:
+  - Wired `stereo_backend` (`sgbm`/`onnx`), `inferInstance()`, `refineLabels3d()`, and `splitInstances3d()` into `RunConfig`, saving `instance_ids` and `raw_labels` in `reconstruction.npz` and reporting refinement & instance stats in `report.json`.
+- **Build Fix (`CMakeLists.txt`)**: Fixed `find_package(pybind11 CONFIG REQUIRED ...)` permanently (compatible with `pybind11 3.1.0`).
 
-### Pending Verification on Windows 11 (Visual Studio 2026 + Vulkan 1.4 SDK + PyTorch venv)
-- Full CMake build (`_native` pybind11 module + `visionmesh_viewer.exe` + `vm_core_tests` + `vm_core_bench`).
-- Full `pytest` suite (`tests/test_native.py`, `test_stereo.py`, `test_calibration.py`, `test_learning_pipeline.py`).
-
-## Next Step: Phase 2
-1. Add `python/visionmesh/stereo_onnx.py` with ONNX Runtime learned stereo inference (with automatic CPU/CUDA provider selection and SGBM fallback).
-2. Upgrade `python/visionmesh/learning.py` to support instance segmentation returning `(instance_ids, class_ids, scores)`.
-3. Implement C++ 3D-aware label refinement in `vm_core` and expose via `bindings.cpp`.
+### Next Step: Phase 3
+1. Implement spatial-hashed TSDF voxel volume + Marching Cubes in C++ (`cpp/src/tsdf.cpp`) with running weighted RGB and instance-label fusion.
+2. Implement C++ geometry repair operators (`cpp/src/repair.cpp`): statistical outlier removal, Taubin smoothing, small-hole filling, non-manifold/winding repair, and QEM decimation.

@@ -1,0 +1,21 @@
+{
+  "left": "../data/middlebury/Motorcycle/im0.png",
+  "right": "../data/middlebury/Motorcycle/im1.png",
+  "calibration": "../data/middlebury/Motorcycle/calib.txt",
+  "output": "../runs/instance_inspection",
+  "stereo_backend": "sgbm",
+  "segmentation": "instance_pretrained",
+  "score_threshold": 0.5,
+  "mask_threshold": 0.5,
+  "refine_labels_3d": true,
+  "refine_iterations": 2,
+  "refine_min_component_vertices": 16,
+  "device": "cpu",
+  "max_width": 960,
+  "block_size": 5,
+  "mesh_stride": 2,
+  "max_depth_m": 30,
+  "max_relative_depth_jump": 0.08,
+  "lr_threshold": 1.5,
+  "binary_ply": true
+}

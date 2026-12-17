@@ -40,6 +40,50 @@ def analyze(vertices: torch.Tensor, faces: torch.Tensor, labels: torch.Tensor | 
     return result
 
 
+def refineLabels3d(
+    vertices: torch.Tensor,
+    faces: torch.Tensor,
+    labels: torch.Tensor,
+    iterations: int = 2,
+    min_component_vertices: int = 12,
+    max_relative_depth_jump: float = 0.08,
+    max_edge_length_m: float = 0.0,
+):
+    """Zero-copy C++ 3D-aware label refinement across smooth geometry edges."""
+    vertices_np = tensorView(vertices, torch.float32)
+    faces_np = tensorView(faces, torch.int64)
+    labels_np = tensorView(labels, torch.int64)
+    return extension().refineLabels3d(
+        vertices_np,
+        faces_np,
+        labels_np,
+        int(iterations),
+        int(min_component_vertices),
+        float(max_relative_depth_jump),
+        float(max_edge_length_m),
+    )
+
+
+def splitInstances3d(
+    vertices: torch.Tensor,
+    faces: torch.Tensor,
+    class_labels: torch.Tensor,
+    min_instance_vertices: int = 16,
+    background_label: int = 0,
+):
+    """Zero-copy C++ 3D connected-component instance splitting per semantic class."""
+    vertices_np = tensorView(vertices, torch.float32)
+    faces_np = tensorView(faces, torch.int64)
+    labels_np = tensorView(class_labels, torch.int64)
+    return extension().splitInstances3d(
+        vertices_np,
+        faces_np,
+        labels_np,
+        int(min_instance_vertices),
+        int(background_label),
+    )
+
+
 def readMesh(filename: str):
     """Load a binary/ASCII PLY or STL mesh through the C++ core."""
     return extension().readMesh(str(filename))

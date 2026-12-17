@@ -1,4 +1,5 @@
 #include "visionmesh/mesh.hpp"
+#include "visionmesh/refine.hpp"
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -39,6 +40,14 @@ namespace {
             output(i, 1) = edges[i][1];
         }
         return result;
+    }
+
+    py::array_t<vm::Index> toIndex1d(const std::vector<vm::Index>& values) {
+        py::array_t<vm::Index> out({static_cast<py::ssize_t>(values.size())});
+        if (!values.empty()) {
+            std::memcpy(out.mutable_data(), values.data(), values.size() * sizeof(vm::Index));
+        }
+        return out;
     }
 
     py::dict meshToDict(const vm::Mesh& mesh) {
@@ -122,6 +131,74 @@ PYBIND11_MODULE(_native, module) {
         }
         return toEdgeArray(edges);
     }, py::arg("vertices").noconvert(), py::arg("faces").noconvert(), py::arg("labels").noconvert());
+
+    module.def("refineLabels3d", [](
+        const Array<float>& vertices,
+        const Array<vm::Index>& faces,
+        const Array<vm::Index>& labels,
+        std::size_t iterations,
+        std::size_t min_component_vertices,
+        float max_relative_depth_jump,
+        float max_edge_length_m
+    ) {
+        const auto mesh{toView(vertices, faces)};
+        checkArray(labels, 1);
+        const vm::RefineConfig config{
+            iterations,
+            min_component_vertices,
+            max_relative_depth_jump,
+            max_edge_length_m
+        };
+        vm::RefineResult res{};
+        {
+            py::gil_scoped_release release;
+            res = vm::refineLabels3d(mesh, {labels.data(), static_cast<std::size_t>(labels.size())}, config);
+        }
+        py::dict out;
+        out["refined_labels"] = toIndex1d(res.refined_labels);
+        out["reassigned_vertices"] = res.reassigned_vertices;
+        out["absorbed_islands"] = res.absorbed_islands;
+        return out;
+    },
+    py::arg("vertices").noconvert(),
+    py::arg("faces").noconvert(),
+    py::arg("labels").noconvert(),
+    py::arg("iterations") = 2,
+    py::arg("min_component_vertices") = 12,
+    py::arg("max_relative_depth_jump") = 0.08f,
+    py::arg("max_edge_length_m") = 0.0f);
+
+    module.def("splitInstances3d", [](
+        const Array<float>& vertices,
+        const Array<vm::Index>& faces,
+        const Array<vm::Index>& class_labels,
+        std::size_t min_instance_vertices,
+        vm::Index background_label
+    ) {
+        const auto mesh{toView(vertices, faces)};
+        checkArray(class_labels, 1);
+        vm::InstanceSplitResult res{};
+        {
+            py::gil_scoped_release release;
+            res = vm::splitInstances3d(
+                mesh,
+                {class_labels.data(), static_cast<std::size_t>(class_labels.size())},
+                min_instance_vertices,
+                background_label
+            );
+        }
+        py::dict out;
+        out["instance_ids"] = toIndex1d(res.instance_ids);
+        out["instance_classes"] = res.instance_classes;
+        out["instance_counts"] = res.instance_counts;
+        out["instance_count"] = res.instance_count;
+        return out;
+    },
+    py::arg("vertices").noconvert(),
+    py::arg("faces").noconvert(),
+    py::arg("class_labels").noconvert(),
+    py::arg("min_instance_vertices") = 16,
+    py::arg("background_label") = 0);
 
     module.def("readMesh", [](const std::string& filename) {
         vm::Mesh mesh{};
